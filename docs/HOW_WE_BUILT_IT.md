@@ -1,6 +1,6 @@
 # Roshni: How We Built It
 
-*11 November 2026 · corrected and re-verified against the code the same day. Companion: [PLATFORM.md](PLATFORM.md) (page-by-page reference, feature linkage, gaps).*
+*11 November 2026 · Companion: [PLATFORM.md](PLATFORM.md) (page-by-page reference, feature linkage, gaps).*
 
 ## 1. Overview
 
@@ -22,11 +22,8 @@ Roshni is a working, tested web platform that gives Pakistani households an inde
 | Backend automated tests | 59, all passing |
 | Live end-to-end checks with real AI and database | 40 core + 17 adversarial (build day), plus 19 and 14 re-run on the final code, all passing |
 | Bugs found by testing and fixed | 9 in the final build pass, earlier fixes in section 10, and 1 more found in the post-build review (sign-in clock skew) |
-| Commits on GitHub main | 7 (the review fix and these docs are local and unpushed) |
 
 The code lives at OmerBinDawood/Roshni. The rest of this document explains each feature, the approach and technology behind it, the business rules, and every step taken to build it.
-
-> **Corrections in this version.** The first draft said 18 pages (and "all 17 pages load"); the code has 15 page routes, and all 15 return HTTP 200. The test count was 41; it is now 59 after the sign-in fix, the gap-closing work, the sizing journey and brand prices. Everything else in the first draft was checked against the code and matched: 26 rules, 35 cities, 37 brands, 7 commits, versions of the main libraries.
 
 ## 2. Starting point and guiding decisions
 
@@ -64,14 +61,14 @@ The PRD recommended Next.js + Supabase + a Python service built on pvlib. The bu
 | Solar physics | pvlib 0.16.1 | Validated open models; PRD says never write a PV engine from scratch |
 | Weather | PVGIS typical meteorological year (EU JRC), fetched by pvlib | Hourly data for every Pakistani city, free, no key |
 | Numerics | NumPy, pandas | 8,760-hour arrays per simulation |
-| AI | Google Gemini via google-genai 3.1, model `gemini-3.5-flash` | User's choice; JSON-schema output and Google Search grounding |
+| AI | Google Gemini via google-genai 3.1, model `gemini-3.5-flash` | JSON-schema output and Google Search grounding |
 | Database | Supabase Postgres (Tokyo session pooler), SQLAlchemy 2.1 + psycopg 3.3; SQLite fallback | One code path for production and local tests |
 | Sign-in | Supabase Auth (email code / magic link), @supabase/ssr 0.12 + supabase-js 2.119; PyJWT 2.15 checks tokens | Optional accounts without passwords |
 | Fuzzy matching | RapidFuzz 3.14 | Matches model strings to the datasheet catalogue |
 | HTTP | httpx 0.28 | Official bill-portal client and test client |
 | Voice and PDF | Browser Web Speech API; browser print | Reuse instead of building speech or PDF services |
 | Tests | pytest 9.2, FastAPI TestClient, httpx MockTransport | Fast, offline, repeatable |
-| Code hosting | GitHub, OmerBinDawood/Roshni | User's choice |
+| Code hosting | GitHub, OmerBinDawood/Roshni | Public repo |
 
 **Folder layout.**
 
@@ -100,7 +97,7 @@ Roshni has 25 user-facing features across 16 page routes. The core is the quote 
 
 | Feature | Page | PRD priority | What the user gets | How it works |
 |---|---|---|---|---|
-| Size my solar | /size | Added on request | System options (on-grid, hybrid + 5 or 10 kWh) with cost ranges, savings, payback and backup hours from the user's appliances, bill, budget and roof; brand facts, dated public price listings and checks per part, no scores; estimate builder for the brands the user picks | Same load and finance engine as the audit; sizing rule in section 5.7 (Q); component price ranges in `regulatory.json` |
+| Size my solar | /size | Not in the PRD | System options (on-grid, hybrid + 5 or 10 kWh) with cost ranges, savings, payback and backup hours from the user's appliances, bill, budget and roof; brand facts, dated public price listings and checks per part, no scores; estimate builder for the brands the user picks | Same load and finance engine as the audit; sizing rule in section 5.7 (Q); component price ranges in `regulatory.json` |
 | Quote second opinion | /audit | P0 | A report: verdict, critical issues, savings range, backup hours, questions for the installer | 4-step wizard: quote, bill, home, confirm. Gemini reads the quote; the user confirms every line; the engine simulates a year and runs 26 rules |
 | Parts-list safety check | /audit?mode=parts | P0-lite | Will these parts work together safely? | Same wizard without the bill step; only safety and compatibility rules run, no savings maths |
 | Quote validator | confirm step + report | P0 | Warnings on arithmetic and missing models | Deterministic check: qty × price = line total (0.5%), lines = grand total (0.2%), missing model numbers |
@@ -416,7 +413,7 @@ The domestic tariff in Roshni is taken from NEPRA's own notification, not news r
 
 ### 7.1 Brand research
 
-The user supplied a list of 37 panel, inverter and battery brands sold in Pakistan. Each was researched and turned into a neutral profile in `backend/app/data/brands.json`, with the sources it came from.
+The guide covers 37 panel, inverter and battery brands sold in Pakistan. Each was researched and turned into a neutral profile in `backend/app/data/brands.json`, with the sources it came from.
 
 | Category | Brands | With an official verification link |
 |---|---|---|
@@ -434,7 +431,7 @@ Some brands sell in several categories, so the category counts add up to more th
 4. Left out facts the sources contradicted or could not confirm: conflicting founding years, the claimed Pakistan Accumulators ownership of Osaka and Volta, ITEL's origin, and Soluna's manufacturer, whose profile says so.
 5. Added a category checklist for each product type, including a warning from ProPakistani, 18 Aug 2026 that cheap older large-format panels may be leftover stock as China's GB 47834-2026 efficiency standard takes effect on 1 Jan 2027.
 
-**What was deliberately changed from the supplied list.** It contained brand shortlists ("particularly good brands", a top-10) and four Islamabad installers with star ratings. Both were left out: PRD sections 7 and 13 forbid brand rankings, and PRD 1.2 excludes an installer directory. Profiles are listed alphabetically, and users are pointed to the official AEDB/PPIB certified-installer list instead.
+**What was left out.** The starting list contained brand shortlists ("particularly good brands", a top-10) and four Islamabad installers with star ratings. Neither is in the guide: PRD sections 7 and 13 forbid brand rankings, and PRD 1.2 excludes an installer directory. Profiles are listed alphabetically, and users are pointed to the official AEDB/PPIB certified-installer list instead.
 
 ## 8. Data, accounts and security
 
@@ -452,7 +449,7 @@ Roshni stores data in Supabase Postgres, locks it away from Supabase's public AP
 
 - One code path: `DATABASE_URL` points at Supabase; without it, a local SQLite file is used. Tests always use a throwaway SQLite file.
 - A small migration adds new columns to existing tables on startup, which is how ownership columns were added to the live database.
-- Supabase's direct host (`db.<ref>.supabase.co`) is IPv6-only and failed on this network. The fix was the IPv4 session pooler; the region (Tokyo, ap-northeast-1) was found by probing pooler hosts and confirmed by the user.
+- Supabase's direct host (`db.<ref>.supabase.co`) is IPv6-only and does not work on IPv4 networks. The fix was the IPv4 session pooler in the project's region (Tokyo, ap-northeast-1).
 
 ### 8.2 Row-level security
 Supabase exposes the public schema through a REST API that anyone holding the publishable key can call, and that key ships in the browser. Without protection, anyone could read saved reports and bill data. Row-level security is enabled on all three tables with no policies, so the REST API returns nothing; only the backend, connecting as the postgres role, can read or write. This was verified: the REST call returns `[]`.
@@ -472,7 +469,7 @@ Supabase exposes the public schema through a REST API that anyone holding the pu
 
 ## 9. Bill lookup by reference number
 
-Users of the 11 PITC distribution companies (LESCO, IESCO, FESCO, GEPCO, MEPCO, PESCO, HESCO, SEPCO, QESCO, TESCO, HAZECO) can fetch their bill with the 14-digit reference number instead of photographing it. The PRD made this conditional on legality; the user confirmed it is legal, and it was built with conservative safeguards. K-Electric is not on the PITC portal, so Karachi users upload a photo.
+Users of the 11 PITC distribution companies (LESCO, IESCO, FESCO, GEPCO, MEPCO, PESCO, HESCO, SEPCO, QESCO, TESCO, HAZECO) can fetch their bill with the 14-digit reference number instead of photographing it. The PRD made this conditional on legality, so it was built with conservative safeguards. K-Electric is not on the PITC portal, so Karachi users upload a photo.
 
 **How the portal was studied.** The official portal, `bill.pitc.com.pk`, was inspected directly: it is an ASP.NET form that posts the reference number together with hidden page-state fields and an anti-forgery token. It contains an empty "CAPTCHA Section" placeholder, and it has no robots.txt. A test with a made-up number returned the portal's own "Given Ref/App No is invalid" message.
 
@@ -490,7 +487,7 @@ Users of the 11 PITC distribution companies (LESCO, IESCO, FESCO, GEPCO, MEPCO, 
 - The reference number is sent only to the official portal and is not stored or logged.
 - The user must consent to AI processing first.
 
-Tested: 6 offline tests against a mocked portal (token parsing, CAPTCHA stop with no submission, invalid number, unsupported company, rate limit) and a live round trip that reached the portal and received its "invalid" reply. **A lookup with a real reference number has not yet been run** (the reference number is to be supplied later).
+Tested: 6 offline tests against a mocked portal (token parsing, CAPTCHA stop with no submission, invalid number, unsupported company, rate limit) and a live round trip that reached the portal and received its "invalid" reply. **A lookup with a real reference number has not yet been run**.
 
 ## 10. Testing and quality
 
@@ -538,10 +535,10 @@ The test documents were generated with Pillow: a rotated, blurred, noisy photo o
 
 ## 11. Build timeline: every step
 
-The platform was built in seven phases on 11 November 2026, ending in seven commits on `main`. Each phase began with a request from the user and ended with tests passing and code pushed.
+The platform was built in phases, starting on 11 November 2026. Each phase ended with tests passing.
 
 **Phase 1: Read the PRD and build the MVP**
-1. Listed the project folder, checked the tools available (Git, GitHub CLI logged in as OmerBinDawood, Python 3.13, Node 22) and confirmed the GitHub repo existed and was empty.
+1. Set up Git, Python 3.13, Node 22 and an empty GitHub repo.
 2. Extracted and read the full PRD text; chose a FastAPI + Next.js split, Gemini for AI, pvlib + PVGIS for solar.
 3. Created the Python virtual environment and installed pinned versions of pvlib, google-genai and FastAPI.
 4. Confirmed PVGIS returns hourly data for Lahore in Pakistan time.
@@ -554,7 +551,7 @@ The platform was built in seven phases on 11 November 2026, ending in seven comm
 11. Wrote the README and .gitignore, set the repo-local git identity, committed and pushed.
 
 **Phase 2: Connect Gemini**
-1. The user added the key to the tracked `.env.example`; moved it to the git-ignored `.env` before any commit.
+1. Moved the Gemini key from the tracked `.env.example` to the git-ignored `.env` before any commit.
 2. Found the model alias did not exist, listed available models, benchmarked two and chose gemini-3.5-flash.
 3. Tested every AI feature live, including an injection attempt; added clean error messages; pushed.
 
@@ -584,12 +581,12 @@ The platform was built in seven phases on 11 November 2026, ending in seven comm
 2. Wrote the first version of this document.
 
 **Phase 7: Brand guide**
-1. The user supplied a list of panel, inverter and battery brands; researched all 37 and verified the panel makers' serial-check pages directly.
+1. Listed the panel, inverter and battery brands sold in Pakistan; researched all 37 and verified the panel makers' serial-check pages directly.
 2. Wrote neutral profiles and category checklists with sources; left out rankings, shortlists and installer listings under the PRD's independence rules.
 3. Built brand matching (names, model codes, misspellings), the /brands page, a brand section on every report, and the assistant's brand knowledge.
 4. Added 6 tests, fixed a false match and a duplicate label, checked phone width in English and Urdu, and pushed.
 
-**Phase 8 (post-build review, local, not yet pushed)**
+**Phase 8 (post-build review)**
 1. Counted pages, rules, cities, brands, tests and commits against the first draft of this document; corrected the page count.
 2. Re-ran static checks, the backend tests, and a signed-in live run using a throwaway Supabase account created through the admin API (no email sent); deleted the account afterwards.
 3. Found and fixed the sign-in clock-skew bug; added a regression test (42 tests).
@@ -600,12 +597,12 @@ The platform was built in seven phases on 11 November 2026, ending in seven comm
 2. Audit wizard and report redesigned; responsive checks at 320 to 1366 px; brand page crash fixed. See PLATFORM.md section 12.
 
 **Phase 14 (UI redesign)**
-1. Read the shared design chat and set the direction: light theme only, glowing sun, scroll-driven story, section-specific interactions, no generic "AI dashboard" look.
+1. Set the direction: light theme only, glowing sun, scroll-driven story, section-specific interactions, no generic "AI dashboard" look.
 2. New design system (tokens, buttons with shine sweep, cards, sliders, animations with reduced-motion support), Manrope display font, floating header, new footer; inner pages moved into an `(app)` route group so the homepage can be full width.
 3. New homepage with twelve sections (hero with 3D panel and glowing sun, sticky scroll story, net-billing simulator, audit console, feature cards with distinct hovers, sizing preview, trust, team, FAQ, final call to action), including the team: Omer Bin Dawood, Hira Baig and Alwaz Islam from COMSATS University Islamabad.
 4. Checked in a real desktop browser, on a phone-width viewport and in Urdu right-to-left; fixed a CSS layering bug (custom classes were overriding Tailwind's `hidden`). Details in PLATFORM.md section 12.
 
-**Phase 13 (quote vs sizing, saved sizings, English-only mode, run and presentation docs, local, not yet pushed)**
+**Phase 13 (quote vs sizing, saved sizings, English-only mode, run and presentation docs)**
 1. Rule R27 compares a quote's size and price with Roshni's own sizing; sizing was made lazy (stops once extra size no longer pays) so audits stay near 3 seconds.
 2. Sizing results are saved automatically (new `sizings` table, share link, PDF, claim, delete, list in the account).
 3. English mode no longer shows any Urdu text (headings, logo, language switch, assistant subtitle); verified on the server-rendered HTML of all 17 routes.
@@ -615,19 +612,19 @@ The platform was built in seven phases on 11 November 2026, ending in seven comm
 1. Reviewed every page, endpoint and link; listed the remaining gaps in PLATFORM.md section 9.
 2. Fixed three small ones on the spot: `/brands` now shows the price listings and the re-verify warning, `/brands` links to `/size`, and the README was brought up to date. 1 new test (56 total).
 
-**Phase 11 (per-brand prices, committed and pushed)**
+**Phase 11 (per-brand prices)**
 1. Searched retailer pages and price guides (W11stop, Powerhouse Express, Zell, PhoneWorld, SolarApp, news) for panel, hybrid inverter and lithium battery prices; recorded each with source, date if shown and a confidence label; left out figures that looked wrong (for example an AIKO panel at Rs 85 to 110 per watt and a Pylontech UP-5000 at Rs 550,000) and noted conflicts.
 2. Added `brand_prices.json`, price fields on the brand lists, `/api/size/estimate` and the "Build your own estimate with brands" card; the assistant's knowledge base now includes the listings with dates and the re-verify warning.
 3. Lowered the panel low end in the sizing costs to Rs 37 per watt after early-November news of Karachi dealers near that level.
 4. 3 new tests (55 total); checked in the browser with AIKO, GoodWe and Dyness against a 10 lakh budget.
 
-**Phase 10 (size my solar, committed and pushed)**
+**Phase 10 (size my solar)**
 1. Added `sizing_costs` to `regulatory.json` (version 2026-11-11c) and `engine/sizing.py`.
 2. `/api/size`, an assistant tool `size_my_solar`, the `/size` page, and links from home, header, footer and readiness.
-3. Brand options follow the no-rankings rule: alphabetical lists with facts, official checks and filters; Reddit-style ratings were declined with reasons.
+3. Brand options follow the no-rankings rule: alphabetical lists with facts, official checks and filters; Reddit-style ratings were left out.
 4. 3 new tests (52 total); checked in the browser with the decoded bill carried in.
 
-**Phase 9 (gap closing, local, not yet pushed)**
+**Phase 9 (gap closing)**
 1. Decoded bill kept for the tab and offered in the audit and battery advisor; next-step buttons on `/bill`.
 2. "Should I add a battery?" on every report; `/battery?report=id` fills system, household and bill.
 3. Household profile saved on the device and, when signed in, in the new `user_profiles` table.
