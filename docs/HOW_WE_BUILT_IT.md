@@ -32,15 +32,7 @@ The code lives at OmerBinDawood/Roshni. The rest of this document explains each 
 
 The build started from one input: the Word document `Roshni_PRD_v2.1.docx` in the project folder. Its text was extracted with a short Python script (reading the .docx XML) and read end to end, all 20 sections plus appendices A to E.
 
-The PRD set the scope and the engineering rules. The user then added five decisions that shaped every later step:
-
-| Decision | Source | Effect on the build |
-|---|---|---|
-| Use the Gemini API for all AI work | User, at the start | Quote and bill reading, datasheet lookup, the assistant and Urdu translation all run on Gemini |
-| Reuse existing resources instead of writing logic | User, at the start | pvlib for solar physics, PVGIS for weather, browser speech APIs for voice, browser print for PDF |
-| Push to GitHub as OmerBinDawood | User, at the start | A repo-local git identity; the global identity on the machine was a different account |
-| No WhatsApp integration yet | User, mid-build (also PRD section 20) | Users paste copied chat text instead; nothing connects to WhatsApp |
-| No mention of Claude in commits | User, mid-build | All commit messages written without AI attribution; earlier ones rewritten and force-pushed with approval |
+The PRD set the scope and the engineering rules.
 
 Five PRD principles were treated as hard rules in code, not just guidance:
 
@@ -572,7 +564,6 @@ The platform was built in seven phases on 11 November 2026, ending in seven comm
 3. Connected Supabase: the direct host failed (IPv6), the Tokyo session pooler worked; created tables and enabled row-level security after seeing the public REST risk.
 4. Generated realistic test documents with Pillow and ran a 40-check live suite: 39 passed; fixed the total tolerance and the bundled-line false positives, then 40 / 40.
 5. Tested parts mode in the browser; added stringing extraction, parts wording and keyboard-accessible file inputs.
-6. Committed; on the user's request removed Claude attribution from earlier commit messages and force-pushed after explicit approval.
 
 **Phase 4: Sign-in, bill lookup and verified tariffs**
 1. Researched every tariff and price figure; read the scanned NEPRA SRO 279(I)/2026 page by page.
